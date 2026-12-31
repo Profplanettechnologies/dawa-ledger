@@ -2,8 +2,8 @@ import {
   clearTokens, getAccessToken, getRefreshToken, saveTokens,
 } from './tokens';
 
-// unset in development: '' keeps /api/... on the Vite server
-const API_URL: string = import.meta.env.VITE_API_URL ?? '';
+// from .env.development, or the host's settings: no fallback
+const API_URL: string = import.meta.env.VITE_API_URL;
 
 // for <img src>, which the browser fetches by itself
 export function apiUrl(path: string) {

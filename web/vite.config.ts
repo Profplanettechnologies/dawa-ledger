@@ -1,14 +1,19 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+
+// Refuse to build with an API address the browser would block
+function checkApiUrl(url: string | undefined) {
+  if (!url) throw new Error('VITE_API_URL is not set')
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)
+  if (!url.startsWith('https://') && !local) {
+    throw new Error(`VITE_API_URL must use https: ${url}`)
+  }
+}
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    proxy: {
-      // npm run dev: send /api/... on to Flask
-      '/api': 'http://127.0.0.1:5000',
-    },
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd())
+  checkApiUrl(env.VITE_API_URL)
+  return { plugins: [react(), tailwindcss()] }
 })
