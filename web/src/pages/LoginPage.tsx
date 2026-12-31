@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router';
 import type { Messages } from '../api/formErrors';
 import { useAuth } from '../auth/authContext';
 import { Field } from '../components/Field';
+import { WakeNotice } from '../components/WakeNotice';
 import { useForm } from '../hooks/useForm';
 
 export function LoginPage() {
@@ -41,6 +42,7 @@ export function LoginPage() {
           hover:bg-brand-800 disabled:bg-brand-800">
         {sending ? 'Logging in...' : 'Log in'}
       </button>
+      <WakeNotice busy={sending} />
     </form>
   );
 }

@@ -40,8 +40,12 @@ async function send(path: string, init: RequestInit) {
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  // a sleeping free API may need a minute; after that, give up
+  const timeout = AbortSignal.timeout(90_000);
+  const signal = init.signal
+    ? AbortSignal.any([init.signal, timeout]) : timeout;
   try {
-    return await fetch(API_URL + path, { ...init, headers });
+    return await fetch(API_URL + path, { ...init, headers, signal });
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw error;
     throw new ApiError(0, 'Could not reach the server.');

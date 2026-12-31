@@ -4,6 +4,7 @@ import {
 } from 'react-router';
 import { medicinesPath, type MedicineRow, type Page } from '../api/dawa';
 import { LoadError } from '../components/LoadError';
+import { WakeNotice } from '../components/WakeNotice';
 import { useApi } from '../hooks/useApi';
 import { useDebounce } from '../hooks/useDebounce';
 
@@ -50,6 +51,7 @@ export function MedicinesPage() {
         onChange={(e) => setQ(e.target.value)}
         className="mb-4 block w-full rounded border p-2" />
       {load.status === 'loading' && <p role="status">Loading...</p>}
+      <WakeNotice busy={load.status === 'loading'} />
       {load.status === 'error' && (
         <LoadError error={load.error} onRetry={retry} />
       )}
