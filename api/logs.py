@@ -4,6 +4,7 @@ import re
 import time
 import uuid
 
+import sentry_sdk
 from flask import g, request
 
 log = logging.getLogger('app.requests')
@@ -27,6 +28,7 @@ def start_request():
             or request.headers.get('X-Request-ID', ''))
     # trust an id from outside only if it looks like one
     g.request_id = sent if SAFE_ID.fullmatch(sent) else uuid.uuid4().hex
+    sentry_sdk.set_tag('request_id', g.request_id)
 
 
 def finish_request(response):

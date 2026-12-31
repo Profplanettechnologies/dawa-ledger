@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
@@ -19,5 +20,16 @@ function checkApiUrl(url: string | undefined,
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   checkApiUrl(env.VITE_API_URL, env.VITE_APP_ENV)
-  return { plugins: [react(), tailwindcss()] }
+  return {
+    build: { sourcemap: 'hidden' }, // no sourceMappingURL comment
+    plugins: [
+      react(),
+      tailwindcss(),
+      // reads SENTRY_ORG, SENTRY_PROJECT and SENTRY_AUTH_TOKEN
+      sentryVitePlugin({
+        telemetry: false, // the plugin's own usage data
+        sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+      }),
+    ],
+  }
 })

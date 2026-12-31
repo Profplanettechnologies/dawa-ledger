@@ -4,6 +4,7 @@ import re
 import secrets
 from datetime import timedelta
 
+import sentry_sdk
 from dotenv import load_dotenv
 from flask import Flask, current_app
 from flask_cors import CORS
@@ -12,6 +13,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from sentry_sdk.integrations.logging import ignore_logger
 from sqlalchemy import text
 
 from logs import setup_request_logs
@@ -45,6 +47,26 @@ def check_production_settings():
                if not os.environ.get(k)]
     if missing:
         raise RuntimeError('Missing settings: ' + ', '.join(missing))
+
+
+def init_sentry():
+    dsn = os.environ.get('SENTRY_DSN')
+    if not dsn:
+        return  # no DSN: Sentry stays off
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=app_env(),
+        release=os.environ.get('RENDER_GIT_COMMIT'),
+        data_collection={
+            'user_info': False,  # no user ids, emails or IPs
+            'cookies': {'mode': 'off'},
+            'http_headers': {'request': {'mode': 'off'}},
+            'http_bodies': [],  # no request bodies
+            'url_query_params': {'mode': 'off'},  # no ?phone=...
+            'stack_frame_variables': False,  # no values in your code
+        },
+    )
+    ignore_logger('app.requests')  # request lines are not errors
 
 
 def database_url() -> str | None:
@@ -81,6 +103,7 @@ def add_security_headers(response):
 
 def create_app(test_config: dict | None = None) -> Flask:
     check_production_settings()
+    init_sentry()
     app = Flask(__name__)
     app.config.from_mapping(
         APP_ENV=app_env(),
