@@ -35,6 +35,15 @@ def check_production_settings():
         raise RuntimeError('Missing settings: ' + ', '.join(missing))
 
 
+def database_url() -> str | None:
+    url = os.environ.get('DATABASE_URL')
+    for prefix in ('postgres://', 'postgresql://'):
+        if url and url.startswith(prefix):
+            # name the psycopg 3 driver for SQLAlchemy
+            return 'postgresql+psycopg://' + url[len(prefix):]
+    return url  # None: create_app still stops
+
+
 def cors_origins() -> list[str]:
     """Front-end origins allowed to read answers, from CORS_ORIGINS."""
     raw = os.environ.get('CORS_ORIGINS', 'http://localhost:5173')
@@ -47,7 +56,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_mapping(
         APP_ENV=os.environ.get('APP_ENV', 'development'),
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-only-not-secret'),
-        SQLALCHEMY_DATABASE_URI=os.environ.get('DATABASE_URL'),
+        SQLALCHEMY_DATABASE_URI=database_url(),
+        SQLALCHEMY_ENGINE_OPTIONS={'pool_pre_ping': True},
         SQLALCHEMY_ECHO=os.environ.get('SQL_ECHO') == '1',
         # memory:// counts in each gunicorn worker
         RATELIMIT_STORAGE_URI=os.environ.get(
