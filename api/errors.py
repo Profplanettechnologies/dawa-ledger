@@ -1,10 +1,11 @@
 """Dawa Ledger API: one error format for every failure."""
 import json
 
-from flask import Flask
+from flask import Flask, g
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
-from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
+from werkzeug.exceptions import (HTTPException, InternalServerError,
+                                 RequestEntityTooLarge)
 
 from app import db
 from ledger import NotFound, OutOfStock, UnknownData
@@ -53,6 +54,11 @@ def register_errors(app: Flask) -> None:
     def too_large(e: RequestEntityTooLarge):
         mb = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
         return {'error': f'Uploads may be up to {mb} MB'}, 413
+
+    @app.errorhandler(InternalServerError)  # a bug: no details
+    def server_error(e: InternalServerError):
+        return {'error': 'Something went wrong on our side.',
+                'request_id': g.request_id}, 500
 
     @app.errorhandler(HTTPException)
     def http_error(e: HTTPException):

@@ -14,6 +14,7 @@ from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 
+from logs import setup_request_logs
 from models import Base
 
 if os.environ.get('APP_ENV', 'development') == 'development':
@@ -91,6 +92,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         RATELIMIT_STORAGE_URI=os.environ.get(
             'RATELIMIT_STORAGE_URI', 'memory://'),
         HSTS_SECONDS=int(os.environ.get('HSTS_SECONDS', '0')),
+        LOG_LEVEL=os.environ.get('LOG_LEVEL', 'INFO'),
     )
     app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
     app.config['JWT_TOKEN_LOCATION'] = ['headers']  # never cookies
@@ -113,6 +115,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         app.config['JWT_SECRET_KEY'] = secrets.token_hex(32)
     CORS(app, origins=cors_origins())
     app.after_request(add_security_headers)
+    setup_request_logs(app)
     db.init_app(app)
     migrate.init_app(app, db)  # adds the flask db commands
     jwt.init_app(app)
@@ -137,5 +140,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     def health():
         db.session.execute(text('SELECT 1'))  # database reachable?
         return {'status': 'ok', 'env': app.config['APP_ENV']}
+
+    if app.config['APP_ENV'] != 'production':
+        @app.get('/api/boom')
+        def boom():
+            return {'result': 1 / 0}  # a planted bug
 
     return app
