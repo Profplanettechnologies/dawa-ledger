@@ -19,6 +19,17 @@ db = SQLAlchemy(model_class=Base)  # reuses the Day 1 Base
 migrate = Migrate()
 jwt = JWTManager()
 
+REQUIRED_IN_PRODUCTION = ('SECRET_KEY', 'JWT_SECRET_KEY', 'DATABASE_URL')
+
+
+def check_production_settings():
+    if os.environ.get('APP_ENV') != 'production':
+        return
+    missing = [k for k in REQUIRED_IN_PRODUCTION
+               if not os.environ.get(k)]
+    if missing:
+        raise RuntimeError('Missing settings: ' + ', '.join(missing))
+
 
 def cors_origins() -> list[str]:
     """Front-end origins allowed to read answers, from CORS_ORIGINS."""
@@ -27,6 +38,7 @@ def cors_origins() -> list[str]:
 
 
 def create_app(test_config: dict | None = None) -> Flask:
+    check_production_settings()
     app = Flask(__name__)
     app.config.from_mapping(
         APP_ENV=os.environ.get('APP_ENV', 'development'),
