@@ -45,3 +45,11 @@ def test_a_bug_reaches_sentry_without_personal_data(monkeypatch):
     assert event['tags']['request_id'] == res.json['request_id']
     assert '0712345678' not in str(event)
     assert 'secret-token' not in str(event)
+
+
+def test_ping_works_without_the_database():
+    app = create_app({
+        'SQLALCHEMY_DATABASE_URI': 'postgresql+psycopg://you@127.0.0.1:1/x'})
+    client = app.test_client()
+    assert client.get('/api/ping').json == {'status': 'ok'}
+    assert client.get('/api/health').status_code == 500

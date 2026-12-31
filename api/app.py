@@ -164,6 +164,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         db.session.execute(text('SELECT 1'))  # database reachable?
         return {'status': 'ok', 'env': app.config['APP_ENV']}
 
+    @app.get('/api/ping')
+    def ping():
+        return {'status': 'ok'}  # no database: cheap to call often
+
     if app.config['APP_ENV'] != 'production':
         @app.get('/api/boom')
         def boom():
