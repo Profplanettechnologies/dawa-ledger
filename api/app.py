@@ -7,8 +7,11 @@ from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import text
 
 from models import Base
 
@@ -18,6 +21,7 @@ if os.environ.get('APP_ENV', 'development') == 'development':
 db = SQLAlchemy(model_class=Base)  # reuses the Day 1 Base
 migrate = Migrate()
 jwt = JWTManager()
+limiter = Limiter(get_remote_address, headers_enabled=True)
 
 REQUIRED_IN_PRODUCTION = ('SECRET_KEY', 'JWT_SECRET_KEY', 'DATABASE_URL')
 
@@ -45,6 +49,9 @@ def create_app(test_config: dict | None = None) -> Flask:
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-only-not-secret'),
         SQLALCHEMY_DATABASE_URI=os.environ.get('DATABASE_URL'),
         SQLALCHEMY_ECHO=os.environ.get('SQL_ECHO') == '1',
+        # memory:// counts in each gunicorn worker
+        RATELIMIT_STORAGE_URI=os.environ.get(
+            'RATELIMIT_STORAGE_URI', 'memory://'),
     )
     app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
     app.config['JWT_TOKEN_LOCATION'] = ['headers']  # never cookies
@@ -72,6 +79,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db)  # adds the flask db commands
     jwt.init_app(app)
+    limiter.init_app(app)
 
     # imported here: these modules import db from this file
     from errors import register_errors
@@ -87,4 +95,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(dispensings.bp)
     from commands import add_commands  # Week 4: the daily reminder
     add_commands(app)
+
+    @app.get('/api/health')
+    def health():
+        db.session.execute(text('SELECT 1'))  # database reachable?
+        return {'status': 'ok'}
+
     return app

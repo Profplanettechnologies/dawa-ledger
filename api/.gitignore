@@ -5,3 +5,4 @@ __pycache__/
 instance/
 note*
 big.jpg
+prod.env
