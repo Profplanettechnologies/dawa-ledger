@@ -1,5 +1,6 @@
 """Dawa Ledger API: the Flask application factory."""
 import os
+import re
 import secrets
 from datetime import timedelta
 
@@ -44,10 +45,15 @@ def database_url() -> str | None:
     return url  # None: create_app still stops
 
 
-def cors_origins() -> list[str]:
-    """Front-end origins allowed to read answers, from CORS_ORIGINS."""
+def cors_origins() -> list[str | re.Pattern]:
+    """Exact origins, plus one optional pattern for preview deploys."""
     raw = os.environ.get('CORS_ORIGINS', 'http://localhost:5173')
-    return [o.strip() for o in raw.split(',') if o.strip()]
+    origins: list[str | re.Pattern] = [
+        o.strip() for o in raw.split(',') if o.strip()]
+    pattern = os.environ.get('CORS_PREVIEW_PATTERN')
+    if pattern:
+        origins.append(re.compile(pattern))
+    return origins
 
 
 def create_app(test_config: dict | None = None) -> Flask:
