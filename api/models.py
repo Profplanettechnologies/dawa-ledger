@@ -218,3 +218,11 @@ class SentReminder(Base):
         ForeignKey('users.id', ondelete='CASCADE'))
     kind: Mapped[str]  # 'expiring' today; other reminders later
     sent_on: Mapped[date]
+
+
+class StoredFile(Base):
+    __tablename__ = 'stored_file'
+
+    name: Mapped[str] = mapped_column(primary_key=True)  # uuid name
+    content_type: Mapped[str]
+    data: Mapped[bytes]  # BYTEA in PostgreSQL

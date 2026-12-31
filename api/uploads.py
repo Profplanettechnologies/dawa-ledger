@@ -1,14 +1,16 @@
 """Dawa Ledger API: checking and saving uploaded photos."""
-import os
 import uuid
 
-from flask import current_app
 from werkzeug.datastructures import FileStorage
+
+from app import db
+from models import StoredFile
 
 KINDS = {  # a file type's first bytes: the extension we give it
     b'\xff\xd8\xff': 'jpg',
     b'\x89PNG\r\n\x1a\n': 'png',
 }
+TYPES = {'jpg': 'image/jpeg', 'png': 'image/png'}  # for browsers
 
 
 class BadUpload(Exception):  # errors.py answers 400
@@ -33,5 +35,6 @@ def save_photo(file: FileStorage | None) -> str:  # the new name
     if kind is None:
         raise BadUpload('photo', 'Send a JPEG or PNG photo')
     name = f'{uuid.uuid4().hex}.{kind}'  # never the phone's name
-    file.save(os.path.join(current_app.config['UPLOAD_FOLDER'], name))
+    db.session.add(StoredFile(name=name, content_type=TYPES[kind],
+                              data=file.read()))  # the route commits
     return name

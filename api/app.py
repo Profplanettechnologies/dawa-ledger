@@ -68,8 +68,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(
         seconds=int(os.environ.get('ACCESS_TOKEN_SECONDS', '900')))
     app.config['JWT_REFRESH_TOKEN_EXPIRES'] = timedelta(hours=12)
-    app.config['UPLOAD_FOLDER'] = os.environ.get(
-        'UPLOAD_FOLDER', os.path.join(app.instance_path, 'uploads'))
     app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  # 2 MB
     # Week 4: email. The defaults reach the local catcher.
     app.config['MAIL_HOST'] = os.environ.get('MAIL_HOST', 'localhost')
@@ -84,7 +82,6 @@ def create_app(test_config: dict | None = None) -> Flask:
         app.logger.warning('JWT_SECRET_KEY is not set: using a random '
                            'key, so logins end when Flask restarts')
         app.config['JWT_SECRET_KEY'] = secrets.token_hex(32)
-    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     CORS(app, origins=cors_origins())
     db.init_app(app)
     migrate.init_app(app, db)  # adds the flask db commands
