@@ -27,9 +27,19 @@ limiter = Limiter(get_remote_address, headers_enabled=True)
 REQUIRED_IN_PRODUCTION = ('SECRET_KEY', 'JWT_SECRET_KEY', 'DATABASE_URL')
 
 
+ENVIRONMENTS = ('development', 'preview', 'production')
+
+
+def app_env():
+    env = os.environ.get('APP_ENV', 'development')
+    if env not in ENVIRONMENTS:
+        raise RuntimeError(f'Unknown APP_ENV: {env}')
+    return env
+
+
 def check_production_settings():
-    if os.environ.get('APP_ENV') != 'production':
-        return
+    if app_env() == 'development':
+        return  # previews need real secrets too
     missing = [k for k in REQUIRED_IN_PRODUCTION
                if not os.environ.get(k)]
     if missing:
@@ -72,7 +82,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     check_production_settings()
     app = Flask(__name__)
     app.config.from_mapping(
-        APP_ENV=os.environ.get('APP_ENV', 'development'),
+        APP_ENV=app_env(),
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-only-not-secret'),
         SQLALCHEMY_DATABASE_URI=database_url(),
         SQLALCHEMY_ENGINE_OPTIONS={'pool_pre_ping': True},
@@ -126,6 +136,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.get('/api/health')
     def health():
         db.session.execute(text('SELECT 1'))  # database reachable?
-        return {'status': 'ok'}
+        return {'status': 'ok', 'env': app.config['APP_ENV']}
 
     return app

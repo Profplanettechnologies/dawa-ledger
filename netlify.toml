@@ -15,3 +15,11 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+[context.production.environment]
+  VITE_API_URL = "https://dawa-ledger-api.onrender.com"
+  VITE_APP_ENV = "production"
+
+[context.deploy-preview.environment]
+  VITE_API_URL = "https://dawa-ledger-api.onrender.com"
+  VITE_APP_ENV = "preview"
