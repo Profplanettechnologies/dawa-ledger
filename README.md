@@ -1,0 +1,15 @@
+# Dawa Ledger: the full stack
+
+- `api/`: Flask, SQLAlchemy and PostgreSQL
+- `web/`: React, TypeScript and Vite
+
+## Start the API
+
+    cd api
+    source .venv/bin/activate
+    flask --app app run --debug
+
+## Start the front end
+
+    cd web
+    npm run dev

@@ -1,0 +1,78 @@
+"""Dawa Ledger API: the Flask application factory."""
+import os
+import secrets
+from datetime import timedelta
+
+from dotenv import load_dotenv
+from flask import Flask
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
+
+from models import Base
+
+if os.environ.get('APP_ENV', 'development') == 'development':
+    load_dotenv()  # .env: on laptops only
+
+db = SQLAlchemy(model_class=Base)  # reuses the Day 1 Base
+migrate = Migrate()
+jwt = JWTManager()
+
+
+def cors_origins() -> list[str]:
+    """Front-end origins allowed to read answers, from CORS_ORIGINS."""
+    raw = os.environ.get('CORS_ORIGINS', 'http://localhost:5173')
+    return [o.strip() for o in raw.split(',') if o.strip()]
+
+
+def create_app(test_config: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    app.config.from_mapping(
+        APP_ENV=os.environ.get('APP_ENV', 'development'),
+        SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-only-not-secret'),
+        SQLALCHEMY_DATABASE_URI=os.environ.get('DATABASE_URL'),
+        SQLALCHEMY_ECHO=os.environ.get('SQL_ECHO') == '1',
+    )
+    app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
+    app.config['JWT_TOKEN_LOCATION'] = ['headers']  # never cookies
+    app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(
+        seconds=int(os.environ.get('ACCESS_TOKEN_SECONDS', '900')))
+    app.config['JWT_REFRESH_TOKEN_EXPIRES'] = timedelta(hours=12)
+    app.config['UPLOAD_FOLDER'] = os.environ.get(
+        'UPLOAD_FOLDER', os.path.join(app.instance_path, 'uploads'))
+    app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  # 2 MB
+    # Week 4: email. The defaults reach the local catcher.
+    app.config['MAIL_HOST'] = os.environ.get('MAIL_HOST', 'localhost')
+    app.config['MAIL_PORT'] = int(os.environ.get('MAIL_PORT', '8025'))
+    app.config['MAIL_USER'] = os.environ.get('MAIL_USER', '')
+    app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD', '')
+    app.config['MAIL_FROM'] = os.environ.get(
+        'MAIL_FROM', 'Dawa Ledger <ledger@dawa.example>')
+    if test_config is not None:
+        app.config.update(test_config)  # the caller's settings win
+    if not app.config['JWT_SECRET_KEY']:  # else SECRET_KEY signs
+        app.logger.warning('JWT_SECRET_KEY is not set: using a random '
+                           'key, so logins end when Flask restarts')
+        app.config['JWT_SECRET_KEY'] = secrets.token_hex(32)
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+    CORS(app, origins=cors_origins())
+    db.init_app(app)
+    migrate.init_app(app, db)  # adds the flask db commands
+    jwt.init_app(app)
+
+    # imported here: these modules import db from this file
+    from errors import register_errors
+    from guards import setup_tokens
+    from routes import auth, batches, files, medicines
+    register_errors(app)
+    setup_tokens(jwt)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(medicines.bp)
+    app.register_blueprint(batches.bp)
+    app.register_blueprint(files.bp)
+    from routes import dispensings  # Week 4: the dispensing log
+    app.register_blueprint(dispensings.bp)
+    from commands import add_commands  # Week 4: the daily reminder
+    add_commands(app)
+    return app
