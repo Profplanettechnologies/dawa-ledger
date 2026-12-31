@@ -5,3 +5,19 @@
 - API: Render, free web service, KSh 0 a month
 - Database: Neon, free project, KSh 0 a month
 - Front end: Netlify, free plan, KSh 0 a month
+
+## Live
+
+- API: https://dawa-ledger-api.onrender.com, health path /api/ping
+- Front end: https://dawa-ledger.netlify.app
+- Uploads: the stored_file table, 2 MB at most
+- Free services sleep: the first request may take a minute
+- Previews still call the live API
+
+## When the site is down
+
+1. Confirm on mobile data.
+2. Look at Render, Neon and Sentry.
+3. Roll back, unless a migration is in between.
+4. Tell users.
+5. Write it up under Incidents.
