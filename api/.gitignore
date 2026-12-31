@@ -6,3 +6,4 @@ instance/
 note*
 big.jpg
 prod.env
+*.pem

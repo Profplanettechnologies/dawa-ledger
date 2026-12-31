@@ -5,7 +5,7 @@ import secrets
 from datetime import timedelta
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, current_app
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from flask_limiter import Limiter
@@ -56,6 +56,18 @@ def cors_origins() -> list[str | re.Pattern]:
     return origins
 
 
+def add_security_headers(response):
+    """Add safety headers to every response before it is sent."""
+    h = response.headers
+    h['X-Content-Type-Options'] = 'nosniff'
+    h['X-Frame-Options'] = 'DENY'
+    h['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    seconds = current_app.config['HSTS_SECONDS']
+    if seconds:
+        h['Strict-Transport-Security'] = f'max-age={seconds}'
+    return response
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     check_production_settings()
     app = Flask(__name__)
@@ -68,6 +80,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         # memory:// counts in each gunicorn worker
         RATELIMIT_STORAGE_URI=os.environ.get(
             'RATELIMIT_STORAGE_URI', 'memory://'),
+        HSTS_SECONDS=int(os.environ.get('HSTS_SECONDS', '0')),
     )
     app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
     app.config['JWT_TOKEN_LOCATION'] = ['headers']  # never cookies
@@ -89,6 +102,7 @@ def create_app(test_config: dict | None = None) -> Flask:
                            'key, so logins end when Flask restarts')
         app.config['JWT_SECRET_KEY'] = secrets.token_hex(32)
     CORS(app, origins=cors_origins())
+    app.after_request(add_security_headers)
     db.init_app(app)
     migrate.init_app(app, db)  # adds the flask db commands
     jwt.init_app(app)
