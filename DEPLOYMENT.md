@@ -38,3 +38,7 @@ no deletions, no force pushes, nobody on the bypass list.
 - Start: docker compose up --build -d
 - Migrate: docker compose exec api flask --app app db upgrade
 - CI builds the image and calls /api/ping (the image job).
+
+## Continuous deployment
+
+Render: Auto-Deploy is After CI Checks Pass.
