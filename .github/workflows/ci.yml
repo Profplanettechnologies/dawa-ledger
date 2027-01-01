@@ -42,6 +42,8 @@ jobs:
           cache-dependency-path: api/requirements.txt
       - name: Install requirements
         run: pip install -r requirements.txt
+      - name: Lint
+        run: python -m pyflakes ./*.py routes tests
       - name: Build the database from the migrations
         run: flask --app app db upgrade
       - name: Run the tests
