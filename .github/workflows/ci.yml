@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false  # a failed preview must not stop production
       matrix:
-        target: [production]
+        target: [production, preview]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
