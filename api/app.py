@@ -166,7 +166,10 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get('/api/ping')
     def ping():
-        return {'status': 'ok'}  # no database: cheap to call often
+        # no database: cheap to call often. The commit tells CI
+        # which version is live (Render sets RENDER_GIT_COMMIT).
+        commit = os.environ.get('RENDER_GIT_COMMIT', 'local')
+        return {'status': 'ok', 'commit': commit}
 
     if app.config['APP_ENV'] != 'production':
         @app.get('/api/boom')

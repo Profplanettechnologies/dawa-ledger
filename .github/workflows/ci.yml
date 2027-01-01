@@ -95,3 +95,31 @@ jobs:
       - name: Show the container's log
         if: failure()
         run: docker logs api
+
+  deploy:
+    # after a merge, when every check above passed
+    if: github.event_name == 'push'
+    needs: [api, web, image]
+    strategy:
+      fail-fast: false  # a failed preview must not stop production
+      matrix:
+        target: [production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ matrix.target }}
+      url: ${{ vars.API_URL }}/api/health
+    concurrency:
+      group: deploy-${{ matrix.target }}  # one deploy at a time
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Ask Render to deploy this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA"
+      - name: Smoke test the live API
+        env:
+          API_URL: ${{ vars.API_URL }}
+          TARGET: ${{ matrix.target }}
+        run: scripts/smoke.sh "$API_URL" "$GITHUB_SHA" "$TARGET"
