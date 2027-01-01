@@ -64,6 +64,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install packages
         run: npm ci
+      - name: Lint
+        run: npm run lint -- --deny-warnings
+      - name: Test
+        run: npm test
       - name: Type check and build
         run: npm run build
         env:
