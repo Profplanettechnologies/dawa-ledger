@@ -15,3 +15,5 @@
 
     cd web
     npm run dev
+
+Built in Kitui.
