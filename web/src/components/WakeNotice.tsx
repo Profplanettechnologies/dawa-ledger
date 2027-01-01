@@ -8,7 +8,7 @@ export function WakeNotice({ busy }: WakeNoticeProps) {
 
   useEffect(() => {
     if (!busy) return;
-    const id = setTimeout(() => setSlow('yes'), 3000);
+    const id = setTimeout(() => setSlow(true), 3000);
     return () => {
       clearTimeout(id);
       setSlow(false);
