@@ -12,7 +12,6 @@
 - Front end: https://dawa-ledger.netlify.app
 - Uploads: the stored_file table, 2 MB at most
 - Free services sleep: the first request may take a minute
-- Previews still call the live API
 
 ## When the site is down
 
@@ -41,4 +40,13 @@ no deletions, no force pushes, nobody on the bypass list.
 
 ## Continuous deployment
 
-Render: Auto-Deploy is After CI Checks Pass.
+Auto-Deploy is Off on Render. The deploy job calls the deploy hook of each environment
+(production, preview) after green checks, then runs scripts/smoke.sh.
+
+## Migrations under continuous deployment
+
+Expand, then contract: every migration works with the code that is live now.
+
+## Preview environment
+
+Previews call https://dawa-ledger-api-preview.onrender.com and its own Neon database, app_preview.
