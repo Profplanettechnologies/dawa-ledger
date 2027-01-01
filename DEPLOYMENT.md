@@ -32,3 +32,9 @@
 
 Ruleset "Protect main": pull requests only, api and web green and up to date,
 no deletions, no force pushes, nobody on the bypass list.
+
+## Docker
+
+- Start: docker compose up --build -d
+- Migrate: docker compose exec api flask --app app db upgrade
+- CI builds the image and calls /api/ping (the image job).
