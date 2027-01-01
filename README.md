@@ -1,5 +1,7 @@
 # Dawa Ledger: the full stack
 
+![CI](https://github.com/Profplanettechnologies/dawa-ledger/actions/workflows/ci.yml/badge.svg)
+
 - `api/`: Flask, SQLAlchemy and PostgreSQL
 - `web/`: React, TypeScript and Vite
 

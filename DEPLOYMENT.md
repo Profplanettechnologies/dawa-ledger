@@ -21,3 +21,9 @@
 3. Roll back, unless a migration is in between.
 4. Tell users.
 5. Write it up under Incidents.
+
+## CI
+
+- api: installs requirements.txt and checks that the app starts
+- web: type check, address check and build
+- Runs: the Actions tab. VITE_API_URL is a repository variable.
