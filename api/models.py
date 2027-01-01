@@ -31,6 +31,7 @@ class Medicine(Base):
         Identity(always=True), primary_key=True)
     code: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
+    notes: Mapped[str | None]
     form: Mapped[str]
     strength: Mapped[str | None]  # water for injection has none
     unit_price: Mapped[Decimal] = mapped_column(Numeric(8, 2))
