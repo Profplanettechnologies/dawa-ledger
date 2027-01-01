@@ -17,6 +17,22 @@ jobs:
     defaults:
       run:
         working-directory: api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/app_test
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/app_test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -26,11 +42,10 @@ jobs:
           cache-dependency-path: api/requirements.txt
       - name: Install requirements
         run: pip install -r requirements.txt
-      - name: Check the app starts
-        run: flask --app app routes
-        env:
-          # create_app needs a URL; flask routes never connects
-          DATABASE_URL: postgresql://ci@localhost/none
+      - name: Build the database from the migrations
+        run: flask --app app db upgrade
+      - name: Run the tests
+        run: pytest
 
   web:
     runs-on: ubuntu-latest
