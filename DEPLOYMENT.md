@@ -24,6 +24,11 @@
 
 ## CI
 
-- api: installs requirements.txt and checks that the app starts
-- web: type check, address check and build
+- api: pyflakes, the migrations on an empty PostgreSQL, pytest
+- web: oxlint, Vitest, type check and build
 - Runs: the Actions tab. VITE_API_URL is a repository variable.
+
+## Branch protection
+
+Ruleset "Protect main": pull requests only, api and web green and up to date,
+no deletions, no force pushes, nobody on the bypass list.
