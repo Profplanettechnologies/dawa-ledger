@@ -51,5 +51,11 @@ def test_ping_works_without_the_database():
     app = create_app({
         'SQLALCHEMY_DATABASE_URI': 'postgresql+psycopg://you@127.0.0.1:1/x'})
     client = app.test_client()
-    assert client.get('/api/ping').json == {'status': 'ok'}
+    assert client.get('/api/ping').status_code == 200
     assert client.get('/api/health').status_code == 500
+
+
+def test_ping_names_the_live_commit(client, monkeypatch):
+    monkeypatch.setenv('RENDER_GIT_COMMIT', 'abc123')
+    res = client.get('/api/ping')
+    assert res.json == {'status': 'ok', 'commit': 'abc123'}

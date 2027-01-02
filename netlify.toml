@@ -20,6 +20,7 @@
   VITE_API_URL = "https://dawa-ledger-api.onrender.com"
   VITE_APP_ENV = "production"
 
+# previews call the preview API, never the live one
 [context.deploy-preview.environment]
-  VITE_API_URL = "https://dawa-ledger-api.onrender.com"
+  VITE_API_URL = "https://dawa-ledger-api-preview.onrender.com"
   VITE_APP_ENV = "preview"
